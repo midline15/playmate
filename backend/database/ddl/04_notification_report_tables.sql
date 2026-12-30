@@ -1,0 +1,151 @@
+
+-- =========================================================
+-- PlayMate Database
+-- Oracle Database 21c
+-- 04. Notification and Report Tables
+-- =========================================================
+
+
+-- 1. NOTIFICATIONS
+-- 사용자 알림 정보
+-- 팔로우, 좋아요, 댓글, 친구 요청 등의 알림 관리
+
+CREATE TABLE NOTIFICATIONS (
+    NOTIFICATION_ID NUMBER(19) GENERATED ALWAYS AS IDENTITY,
+
+    USER_ID NUMBER(19) NOT NULL,
+    ACTOR_ID NUMBER(19),
+
+    NOTIFICATION_TYPE VARCHAR2(30) NOT NULL,
+
+    TARGET_TYPE VARCHAR2(30),
+    TARGET_ID NUMBER(19),
+
+    IS_READ NUMBER(1) DEFAULT 0 NOT NULL,
+    READ_AT TIMESTAMP,
+
+    CREATED_AT TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+
+    CONSTRAINT PK_NOTIFICATIONS PRIMARY KEY (NOTIFICATION_ID),
+
+    CONSTRAINT FK_NOTIFICATIONS_USER
+        FOREIGN KEY (USER_ID) REFERENCES USERS(USER_ID),
+
+    CONSTRAINT FK_NOTIFICATIONS_ACTOR
+        FOREIGN KEY (ACTOR_ID) REFERENCES USERS(USER_ID),
+
+    CONSTRAINT CK_NOTIFICATIONS_TYPE
+        CHECK (
+            NOTIFICATION_TYPE IN (
+                'FOLLOW',
+                'FRIEND_REQUEST',
+                'FRIEND_ACCEPT',
+                'POST_LIKE',
+                'COMMENT',
+                'COMMENT_LIKE',
+                'PARTY_APPLICATION',
+                'PARTY_APPROVED',
+                'PARTY_REJECTED',
+                'PARTY_CANCELED',
+                'SYSTEM'
+            )
+        ),
+
+    CONSTRAINT CK_NOTIFICATIONS_TARGET
+        CHECK (
+            TARGET_TYPE IS NULL
+            OR TARGET_TYPE IN (
+                'USER',
+                'POST',
+                'COMMENT',
+                'PARTY'
+            )
+        ),
+
+    CONSTRAINT CK_NOTIFICATIONS_IS_READ
+        CHECK (IS_READ IN (0, 1))
+);
+
+
+-- 2. REPORTS
+-- 사용자 신고 정보
+-- 사용자, 게시글, 댓글 신고 및 관리자 처리 상태 관리
+
+CREATE TABLE REPORTS (
+    REPORT_ID NUMBER(19) GENERATED ALWAYS AS IDENTITY,
+
+    REPORTER_ID NUMBER(19) NOT NULL,
+
+    TARGET_TYPE VARCHAR2(20) NOT NULL,
+    TARGET_ID NUMBER(19) NOT NULL,
+
+    REASON VARCHAR2(100) NOT NULL,
+    DESCRIPTION CLOB,
+
+    STATUS VARCHAR2(20) DEFAULT 'PENDING' NOT NULL,
+
+    PROCESSED_BY NUMBER(19),
+    PROCESSED_AT TIMESTAMP,
+    PROCESSING_NOTE VARCHAR2(1000),
+
+    CREATED_AT TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    UPDATED_AT TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+
+    CONSTRAINT PK_REPORTS PRIMARY KEY (REPORT_ID),
+
+    CONSTRAINT FK_REPORTS_REPORTER
+        FOREIGN KEY (REPORTER_ID) REFERENCES USERS(USER_ID),
+
+    CONSTRAINT FK_REPORTS_PROCESSED_BY
+        FOREIGN KEY (PROCESSED_BY) REFERENCES USERS(USER_ID),
+
+    CONSTRAINT CK_REPORTS_TARGET_TYPE
+        CHECK (
+            TARGET_TYPE IN (
+                'USER',
+                'POST',
+                'COMMENT'
+            )
+        ),
+
+    CONSTRAINT CK_REPORTS_STATUS
+        CHECK (
+            STATUS IN (
+                'PENDING',
+                'REVIEWED',
+                'RESOLVED',
+                'REJECTED'
+            )
+        )
+);
+
+
+-- =========================================================
+-- INDEXES
+-- =========================================================
+
+CREATE INDEX IDX_NOTIFICATIONS_USER
+    ON NOTIFICATIONS(USER_ID, IS_READ, CREATED_AT DESC);
+
+CREATE INDEX IDX_NOTIFICATIONS_ACTOR
+    ON NOTIFICATIONS(ACTOR_ID);
+
+CREATE INDEX IDX_NOTIFICATIONS_TARGET
+    ON NOTIFICATIONS(TARGET_TYPE, TARGET_ID);
+
+CREATE INDEX IDX_REPORTS_STATUS
+    ON REPORTS(STATUS, CREATED_AT);
+
+CREATE INDEX IDX_REPORTS_REPORTER
+    ON REPORTS(REPORTER_ID, CREATED_AT DESC);
+
+CREATE INDEX IDX_REPORTS_TARGET
+    ON REPORTS(TARGET_TYPE, TARGET_ID);
+
+CREATE INDEX IDX_REPORTS_PROCESSED_BY
+    ON REPORTS(PROCESSED_BY);
+
+
+-- =========================================================
+-- END OF 04_NOTIFICATION_REPORT_TABLES.SQL
+-- =========================================================
