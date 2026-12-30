@@ -9,6 +9,7 @@ coverage/
 logs/
 tmp/
 temp/
+.tmp-playmate-vite/
 .DS_Store
 Thumbs.db
 .idea/
